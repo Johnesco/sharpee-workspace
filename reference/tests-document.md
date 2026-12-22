@@ -112,7 +112,7 @@ not change. Games without an ending (the family zoo steps) carry none.
 
 ## Writing one by hand
 
-Chord Writer records the document as you play, but it is macOS only. On Windows:
+Chord Ava (formerly Chord Writer) records the document as you play. It has a Windows build since 3.0.1, but recording has not been tried here yet. By hand:
 
 1. Play the line once and keep the output: `printf 'north\nread board\n' | npx sharpee play > out.txt`.
 2. Turn each command into a `turn` card. Take `contains` strings verbatim from the output; whole sentences are safer than fragments.

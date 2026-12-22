@@ -660,7 +660,7 @@ Hello Chord, Sample, Fever Dream and Guess the Verb went from 5.4.1 / Chord 3.6.
 
 - The direction set is closed: eight compass points plus up and down. But new direction *words* are easy: `extend action going` with bare-word patterns (`fore` / `means direction north`, `aft` / south, `port` / west, `starboard` / east, plus the `go fore` forms) compiled and played correctly in No Signal Home on 2026-09-08. Where there is no exit the engine still answers "You can't go that way."
 - No global action interceptor. A whole-room verb catcher exists only for death (`deadly:`); use an `on every turn while <condition>` daemon to nag instead of block.
-- Chord Writer records tests documents while you play, but it is macOS only. On Windows the document is written by hand; see `tests-document.md`.
+- Chord Ava (formerly Chord Writer) records tests documents while you play. It has a Windows build since 3.0.1, but recording has not been tried here yet, so the documents are still written by hand; see `tests-document.md`.
 
 ## Migrating a 3.0-era story to 3.6
 
