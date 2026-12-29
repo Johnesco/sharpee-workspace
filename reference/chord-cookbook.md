@@ -240,6 +240,7 @@ Sequence steps are `at turn <n>`, `<n> turns later` (always "turns", even for 1)
 - Chord cannot rename an entity. Carry a transformed name as an `aka` alias.
 - Something that shows only while a garment is worn (Fever Dream's spectacles): `the player wears the spectacles` is a condition, `remove the trapdoor` takes a thing back out of play, and a state that must go back needs `states, reversible: hidden, revealed` (`analysis.irreversible-state` otherwise). Undo the reveal in a header daemon, `on every turn while the trapdoor is revealed and not the player wears the spectacles`, not in `after the player taking_off`: the derived rule tests type `take off spectacles` without being able to arrange the garment as worn, and fail the rule with `ENTITY_NOT_FOUND`. The daemon is skipped by them (`predicate-wears`), so cover it with an authored card. (Engine 5.8.2, 2026-12-27)
 - A test branch that forks after a garment is worn or a thing's state changed can read wrong after the runner restores the fork: Fever Dream's `phrase detail while the trapdoor is lifted` and `while the player wears the spectacles` both stopped printing in a branch forked below the trapdoor, while the same commands typed from the start pass and the browser's own session restore is right. Fork such a branch from the root and replay the setup. (Engine 5.8.2, 2026-12-27)
+- When a wandering character tries a locked door in the player's room, the player reads the refusal: a `wanderer with move-chance 100` beside a locked iron door prints "The iron door is locked." on every WAIT. An engine bug, the same on 5.8.2 and 5.8.4, seen in No Signal Home (Lis at the cargo bulkhead). In John's bug report of 2026-12-29. (2026-12-28)
 
 ## Small syntax that bites
 
@@ -613,6 +614,14 @@ Engine 5.4.1, Chord 3.6.0. The design is `fever-dream-sharpee/docs/adr/0001-mood
 - **Scenery is never listed**, so a thing the player must find needs a `phrase detail while …` line on its room. The Fever Dream translation dropped one of those, and the glass case the key hangs in went invisible (its #3).
 - **Verifying effects in the desktop preview:** a hidden pane runs no animation frames, so a CSS transition sits at time 0 and a computed colour reads as the old value. Read values with `transition: none` injected, and check `animationName` rather than watching for motion. `127.0.0.1` and `localhost` keep separate browser storage, so a test run on one leaves the user's save on the other untouched.
 
+## Sound and effects on the page: three engine faults (5.8.4, 2026-12-29)
+
+Each was reproduced with a small story, and all three are in John's bug report of that date.
+
+- **Only the last sound and the last transition of a turn reach the page.** Two clauses that each `play sound` on one turn lose the first cue, with no warning, and the tests still pass because `sound.emitted` fires for both. Fever Dream's `src/cues.ts` works around it (its ADR 0002); copy that before adding a second cue to any game.
+- **`play ambient` and `play music … looping` start again from the beginning on every command.** Do not add a long bed or music until that is fixed.
+- **A sound's file plays even when the player is out of earshot,** at full volume. Only the text (`heard:`, `heard from afar:`) follows `audible` exits.
+
 ## Chord 3.6 to 4.0 (Dungeon, engine 5.5.0, 2026-10-27)
 
 Verified by upgrading `dungeo-sharpee`; the other games followed on 2026-11-18 (next section). Each break has a diagnostic that names the fix, and a script does the bulk of it.
@@ -718,6 +727,13 @@ one of them changed.
   and passes on the old engine with the new pins in `package.json`. Confirm with
   `npx sharpee --version` (or the Chord version `compose --check` prints) before
   trusting a result. Found 2026-11-14 moving Family Zoo's sixteen steps to 5.6.1.
+
+- **Replay the walkthrough yourself where `walkthrough.coverage.json` exists.** With
+  that marker (21 of the 23 games on 2026-12-28) `build.py` keeps
+  `walkthrough_output.txt` as it is, so an unchanged file says nothing about the
+  new engine. Run `Get-Content walkthrough.txt | npx sharpee play`, drop the
+  banner, and compare with the stored text. Family Zoo from v16 (the parrot) and
+  No Signal Home (Lis) differ a little on every run because they use chance.
 
 (Re-checked 2026-09-16 against engine 5.4.1: a stale entry builds clean and passes
 its tests.)
