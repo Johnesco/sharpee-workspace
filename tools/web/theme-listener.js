@@ -5,15 +5,55 @@
 // element management, message handling, and URL-based auto-apply.
 
 var ThemeListener = (function() {
-  var FONTS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans&family=Press+Start+2P&family=Silkscreen&family=Sixtyfour&family=Tiny5&family=VT323&family=Workbench&display=swap';
+  // Directory this script was loaded from, so a game can ship its own copy of
+  // the theme data next to it and stay playable away from the hub.
+  var SCRIPT_DIR = (function() {
+    var s = document.currentScript;
+    if (!s || !s.src) return '';
+    return s.src.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  })();
 
+  // Where the hub's theme data may be, tried in order: a copy shipped beside this
+  // script, the hub as the folder that holds the game, the hub as a folder next to
+  // the game. The last two are relative to the page, which sits at the game's root.
+  // Never an address from the domain root: the hub does not assume it (ifhub#154).
+  var HUB_THEMES = [SCRIPT_DIR + 'themes.js', '../themes.js', '../ifhub/themes.js'];
+
+  // Load the first source that resolves. Theme data lives with the hub, but a
+  // game may be published anywhere, so a locally shipped copy wins and the hub
+  // is only a fallback that may legitimately not exist. If none load the game
+  // stays playable, just without the requested theme.
+  function loadFirst(sources, done) {
+    if (!sources.length) return;
+    var s = document.createElement('script');
+    s.src = sources[0];
+    s.onload = function() { done(); };
+    s.onerror = function() {
+      s.remove();
+      loadFirst(sources.slice(1), done);
+    };
+    document.head.appendChild(s);
+  }
+
+  // The hub's themes.js, loaded once however many callers ask for it.
+  var hubThemes = null;   // null: not asked for; array: callers waiting; true: loaded
+  function withHubThemes(done) {
+    if (hubThemes === true || typeof getTheme === 'function') { hubThemes = true; done(); return; }
+    if (hubThemes) { hubThemes.push(done); return; }
+    hubThemes = [done];
+    loadFirst(HUB_THEMES, function() {
+      var waiting = hubThemes;
+      hubThemes = true;
+      waiting.forEach(function(fn) { fn(); });
+    });
+  }
+
+  // The fonts are the hub's. Inside the hub they are already in this page by the
+  // time a theme is applied; anywhere else themes.js adds them when it loads
+  // (ifhub#132). This file keeps no font list of its own.
   function ensureRetroFonts() {
     if (document.getElementById('retro-platform-fonts')) return;
-    var link = document.createElement('link');
-    link.id = 'retro-platform-fonts';
-    link.rel = 'stylesheet';
-    link.href = FONTS_URL;
-    document.head.appendChild(link);
+    withHubThemes(function() {});
   }
 
   function removePlatformTheme() {
@@ -58,13 +98,11 @@ var ThemeListener = (function() {
     // Auto-apply theme from URL param (full-page mode from hub)
     var urlTheme = new URLSearchParams(window.location.search).get('theme');
     if (urlTheme && urlTheme !== 'classic') {
-      var s = document.createElement('script');
-      s.src = '/ifhub/themes.js';
-      s.onload = function() {
+      withHubThemes(function() {
+        if (typeof getTheme !== 'function') return;
         var t = getTheme(urlTheme);
         if (t) applyPlatformTheme(t.game, t.scrollbar);
-      };
-      document.head.appendChild(s);
+      });
     }
   }
 
